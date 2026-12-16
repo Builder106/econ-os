@@ -1,6 +1,6 @@
 # Desktop asset sources
 
-Every drawn asset in the desktop starts in this folder. The 2D marks come from Glaxnimate and the wallpapers from Blender. Edit the source here, then export to the path listed.
+Edit the source files here and export to the paths below. Export paths are relative to the desktop directory.
 
 | Source | Made with | Used as | Export | Budget | Size |
 | --- | --- | --- | --- | --- | --- |
@@ -11,9 +11,10 @@ Every drawn asset in the desktop starts in this folder. The 2D marks come from G
 | `og.svg` | Glaxnimate (`create_svg` plus `text_to_path` for the tagline) | Link preview | Glaxnimate CLI render to `public/og.png` | 120 KB | 34 KB |
 | `wallpaper.blend` | Blender 5.2, Cycles, scene `econos-wall` | Wallpaper behind empty workspaces, the splash and the 404 page | `public/wall-dark.webp`, `public/wall-light.webp` (2560x1440, WebP quality 78) | 350 KB each | 147 KB, 267 KB |
 
-## Notes
+Glaxnimate drops clip paths during rendering, so the Lorenz curve mark uses separate lines for the hatching. To export the link preview, run this from the design directory.
 
-- The mark is a Lorenz curve below the line of equality, inside a double rule. The hatching between them is drawn as separate segments, not a clip path, because the Glaxnimate renderer drops clip paths.
-- The wallpaper is an engine-turned plate: three bands of rosette curves (`r = R + a sin(nθ + φ)`, with the phase swept over a full period) as thin tubes on a metal plane, lit by a low area light and a soft top fill. The dark render uses blued steel at exposure −1.6; the light render uses bright nickel with darker grooves at exposure +0.25. Both come from the same scene.
-- Static forms: every mark is static by default. The splash draws the mark's curve on once while the socket opens; with reduced motion it shows the finished mark.
-- Render the PNGs from the SVG sources with the Glaxnimate CLI: `glaxnimate og.svg --render og.png --frame 0`.
+```bash
+glaxnimate og.svg --render ../public/og.png --frame 0
+```
+
+Both wallpaper themes come from the `econos-wall` scene in `wallpaper.blend`. The dark render uses blued steel at exposure −1.6. The light render uses bright nickel at exposure +0.25.

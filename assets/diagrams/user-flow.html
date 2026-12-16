@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EconOS viewer and admin access</title>
+<title>Policy changes in the shared simulation</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <style>
 :root { color-scheme: light dark; --bg: #ffffff; --ink: #1f2328; --muted: #59636e; --edge: #59636e; --box: #8c959f; --group: #d1d9e0; --groupfill: #f6f8fa; --accent: #0969da; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --ink: #f0f6fc; --muted: #9198a1; --edge: #9198a1; --box: #656c76; --group: #3d444d; --groupfill: #151b23; --accent: #4493f8; } }
 html, body { margin: 0; background: var(--bg); }
-main { max-width: 880px; margin: 0 auto; }
+main { max-width: 751px; margin: 0 auto; }
 svg { display: block; width: 100%; height: auto; }
 text { font-family: "IBM Plex Sans", system-ui, sans-serif; fill: var(--ink); }
 .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
@@ -31,120 +31,120 @@ text { font-family: "IBM Plex Sans", system-ui, sans-serif; fill: var(--ink); }
 </head>
 <body>
 <main>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 254" role="img" aria-labelledby="diagram-title diagram-desc">
-<title id="diagram-title">EconOS viewer and admin access</title>
-<desc id="diagram-desc">Any viewer can run read-only commands such as help, gini, top, and inspect against the shared kernel. A session that runs sudo with the right token can also change it with tax, shock, pause, and reset. A wrong token leaves the session read-only. The kernel ticks every 500 ms and pushes ticks and admin events to every connected dashboard.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 751 234" role="img" aria-labelledby="diagram-title diagram-desc">
+<title id="diagram-title">Policy changes in the shared simulation</title>
+<desc id="diagram-desc">An administrator sends a tax command and receives an acknowledgment. The kernel sends ticks and events to the administrator and other viewers.</desc>
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="tip" d="M0,0 L10,5 L0,10 Z"/></marker>
 <marker id="arrow-accent" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="tip-accent" d="M0,0 L10,5 L0,10 Z"/></marker>
 </defs>
-<rect class="bg" width="880" height="254"/>
-<rect class="node box" x="16" y="16" width="250" height="67" rx="6"/>
-<text x="30" y="43" font-size="16" font-weight="600">Any viewer</text>
-<text x="30" y="64" font-size="14" class="muted mono">help, gini, top, inspect</text>
-<rect class="node box" x="16" y="150" width="250" height="88" rx="6"/>
-<text x="30" y="177" font-size="16" font-weight="600">Admin session</text>
-<text x="30" y="198" font-size="14" class="muted mono">sudo &lt;token&gt;</text>
-<text x="30" y="219" font-size="14" class="muted mono">tax, shock, pause, reset</text>
-<rect class="node accent" x="380" y="83" width="220" height="67" rx="6"/>
-<text x="394" y="110" font-size="16" font-weight="600">Shared kernel</text>
-<text x="394" y="131" font-size="14" class="muted">one tick every 500 ms</text>
-<rect class="node box" x="680" y="83" width="184" height="67" rx="6"/>
-<text x="694" y="110" font-size="16" font-weight="600">Every dashboard</text>
-<text x="694" y="131" font-size="14" class="muted">ticks and events</text>
-<path class="edge" d="M266,49.5 L323,49.5 L323,103.1 L380,103.1" marker-end="url(#arrow)"/>
-<rect class="halo" x="270.9" y="29" width="47.2" height="19"/>
-<text x="294.5" y="42" font-size="14" class="label" text-anchor="middle">reads</text>
-<path class="edge" d="M266,194 L323,194 L323,129.9 L380,129.9" marker-end="url(#arrow)"/>
-<rect class="halo" x="266.98" y="173" width="55.04" height="19"/>
-<text x="294.5" y="186" font-size="14" class="label" text-anchor="middle">writes</text>
-<path class="edge accent" d="M600,116.5 L680,116.5" marker-end="url(#arrow-accent)"/>
-<rect class="halo" x="612.48" y="95.5" width="55.04" height="19"/>
-<text x="640" y="108.5" font-size="14" class="label accent-text" text-anchor="middle">pushes</text>
+<rect class="bg" width="751" height="234"/>
+<rect class="node box" x="20" y="30" width="170" height="48" rx="6"/>
+<text x="105" y="59" font-size="16" text-anchor="middle" font-weight="600">Admin desktop</text>
+<rect class="node accent" x="325" y="30" width="155" height="48" rx="6"/>
+<text x="402.5" y="59" font-size="16" text-anchor="middle" font-weight="600">Shared kernel</text>
+<rect class="node box" x="545" y="170" width="190" height="48" rx="6"/>
+<text x="640" y="199" font-size="16" text-anchor="middle" font-weight="600">Other desktops</text>
+<path class="edge accent" d="M190,42 L325,42" marker-end="url(#arrow-accent)"/>
+<rect class="halo" x="210.38" y="21" width="94.24" height="19"/>
+<text x="257.5" y="34" font-size="14" class="label accent-text" text-anchor="middle">Tax command</text>
+<path class="edge dashed" d="M325,66 L190,66" marker-end="url(#arrow)"/>
+<rect class="halo" x="199.12" y="44" width="117.76" height="19"/>
+<text x="258" y="57" font-size="14" class="label" text-anchor="middle">Acknowledgment</text>
+<path class="edge" d="M363.75,78 L364,128 L131,128 L130.5,78" marker-end="url(#arrow)"/>
+<rect class="halo" x="180.28" y="104" width="133.44" height="19"/>
+<text x="247" y="117" font-size="14" class="label" text-anchor="middle">Ticks and events</text>
+<path class="edge" d="M441.25,78 L441,194 L545,194" marker-end="url(#arrow)"/>
+<rect class="halo" x="299.56" y="157" width="133.44" height="19"/>
+<text x="429" y="170" font-size="14" class="label" text-anchor="end">Ticks and events</text>
 </svg>
 </main>
 <script type="application/json" id="diagram-spec">
 {
-  "title": "EconOS viewer and admin access",
-  "desc": "Any viewer can run read-only commands such as help, gini, top, and inspect against the shared kernel. A session that runs sudo with the right token can also change it with tax, shock, pause, and reset. A wrong token leaves the session read-only. The kernel ticks every 500 ms and pushes ticks and admin events to every connected dashboard.",
-  "width": 880,
+  "title": "Policy changes in the shared simulation",
+  "desc": "An administrator sends a tax command and receives an acknowledgment. The kernel sends ticks and events to the administrator and other viewers.",
+  "width": 760,
   "nodes": [
     {
-      "id": "viewer",
-      "x": 16,
-      "y": 16,
-      "w": 250,
-      "title": "Any viewer",
-      "lines": [
-        {
-          "text": "help, gini, top, inspect",
-          "mono": true
-        }
-      ]
-    },
-    {
       "id": "admin",
-      "x": 16,
-      "y": 150,
-      "w": 250,
-      "title": "Admin session",
-      "lines": [
-        {
-          "text": "sudo <token>",
-          "mono": true
-        },
-        {
-          "text": "tax, shock, pause, reset",
-          "mono": true
-        }
-      ]
+      "x": 20,
+      "y": 30,
+      "w": 170,
+      "h": 48,
+      "title": "Admin desktop",
+      "center": true
     },
     {
       "id": "kernel",
-      "x": 380,
-      "y": 83,
-      "w": 220,
+      "x": 325,
+      "y": 30,
+      "w": 155,
+      "h": 48,
       "title": "Shared kernel",
-      "lines": [
-        "one tick every 500 ms"
-      ],
+      "center": true,
       "accent": true
     },
     {
-      "id": "dash",
-      "x": 680,
-      "y": 83,
-      "w": 184,
-      "title": "Every dashboard",
-      "lines": [
-        "ticks and events"
-      ]
+      "id": "viewers",
+      "x": 545,
+      "y": 170,
+      "w": 190,
+      "h": 48,
+      "title": "Other desktops",
+      "center": true
     }
   ],
   "edges": [
     {
-      "from": "viewer.r",
-      "to": "kernel.l@0.3",
-      "label": "reads",
-      "at": [
-        294.5,
-        42
-      ]
-    },
-    {
-      "from": "admin.r",
-      "to": "kernel.l@0.7",
-      "label": "writes",
-      "at": [
-        294.5,
-        186
-      ]
-    },
-    {
-      "from": "kernel.r",
-      "to": "dash.l",
-      "label": "pushes",
+      "from": "admin.r@0.25",
+      "to": "kernel.l@0.25",
+      "label": "Tax command",
       "accent": true
+    },
+    {
+      "from": "kernel.l@0.75",
+      "to": "admin.r@0.75",
+      "label": "Acknowledgment",
+      "dashed": true,
+      "at": [
+        258,
+        57
+      ]
+    },
+    {
+      "from": "kernel.b@0.25",
+      "to": "admin.b@0.65",
+      "label": "Ticks and events",
+      "via": [
+        [
+          364,
+          128
+        ],
+        [
+          131,
+          128
+        ]
+      ],
+      "at": [
+        247,
+        117
+      ]
+    },
+    {
+      "from": "kernel.b@0.75",
+      "to": "viewers.l",
+      "label": "Ticks and events",
+      "via": [
+        [
+          441,
+          194
+        ]
+      ],
+      "at": [
+        429,
+        170
+      ],
+      "anchor": "end"
     }
   ]
 }
