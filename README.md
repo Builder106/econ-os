@@ -21,7 +21,6 @@ The shell accepts read-only commands such as `gini` and `inspect`. An administra
   <img src="assets/diagrams/user-flow.png" alt="An administrator sends a tax command and gets an acknowledgment on the same connection. The shared kernel sends ticks and events to the administrator and other viewers." width="751">
 </picture>
 
-[Diagram source](assets/diagrams/user-flow.html)
 
 <details>
 <summary>Watch a tax change reach another viewer</summary>
