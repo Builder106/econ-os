@@ -57,7 +57,7 @@ npm run dev
 
 # To exercise Fed mode locally, set ADMIN_TOKEN first
 
-ADMIN_TOKEN=hunter2 python3 -m uvicorn server.main:app --reload --port 8000
+ADMIN_TOKEN=your-local-token python3 -m uvicorn server.main:app --reload --port 8000
 ```
 
 ## Tests
