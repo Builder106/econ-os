@@ -1,171 +1,146 @@
-# JOURNAL — EconOS
+# JOURNAL: EconOS
 
-> Dated log of decisions, pivots, incidents, and quotes. Add entries as
-> things happen — retrospectives need this raw material to land.
-> Reverse-chronological; one paragraph max per entry.
+> random notes on decisions, pivots, bugs, and whatever else is worth remembering later.
+> newest stuff at the top.
 
-## 2026-11-26: Add heterogeneous-agent price formation, monetary shocks, and vectorized grid sweeps #feature #milestone
+## 2026-11-26: added heterogeneous agents, monetary shocks, and vectorized sweeps #feature #milestone
 
-`MarketEnv` now supports opt-in heterogeneous consumer preferences, labor skills, producer productivities, excess-demand price formation, and one-shot `money` supply shocks exposed through `shock money <pct>` in the shell and Policy panel. Keeping homogeneous mode as the default preserves exact backward compatibility with existing PPO checkpoints and v1 snapshot trials, while `cumulative_monetary_shock` keeps money conservation exact after injections or contractions. A shared vectorized engine in `simulation/sweep.py` runs multi-parameter tax and monetary grids in contiguous NumPy arrays, reaching 171.5x speedup over scalar runs on 200 heterogeneous scenarios over 100 steps on Linux ARM64 with 3.87e-12 maximum numerical difference.
+gave `MarketEnv` opt-in differences in consumer preferences, labor skills, and producer productivity, plus excess-demand price formation and one-shot `money` supply shocks (`shock money <pct>` in the shell and Policy panel). homogeneous mode stays default so old PPO checkpoints and v1 snapshot trials behave the exact same, and `cumulative_monetary_shock` keeps conservation checks adding up.
 
-## 2026-11-06: Make the social preview image absolute #fix
+vectorized engine in `simulation/sweep.py` runs tax and monetary grids in contiguous NumPy arrays. on Linux ARM64 a 200-scenario, 100-step sweep ran 171.5x faster than the scalar loop (within 3.87e-12 numerically) :D
 
-The desktop page set `og:image` to `/og.png`, which link preview crawlers don't resolve, so shared links showed no card. The tag now points at `https://econ-os.vercel.app/og.png`, with `og:url` and `twitter:image` added. The Linux lab page has no preview tags on purpose: it is a local experiment and never deployed.
+## 2026-11-12: vectorized the private tax sweeps #perf
 
-## 2026-10-27: Check every Python tree in CI #ci #decision
+the old sweep reran the baseline from scratch for every tax rate, spending almost all its time stepping separate envs one by one. switched it to advance scenarios in NumPy arrays while keeping the scalar trial as a reference.
 
-Ruff now applies `UP` checks and formatting to `lab`, `scripts`, `server`, and `simulation`.
+turns out arithmetic order actually matters when balances get close to zero, changing it caused a visible Gini discrepancy at 100% tax rate, so tests cross-check both paths across seeds, rates, and unequal producer balances.
 
-## 2026-10-27: Scope package publishing permission #ci #security
+## 2026-10-23: switched the kernel image to CPU-only torch #decision
 
-The workflow defaults to read-only repository access, and its container publish job holds package write permission.
+kernel Docker image had ballooned to 9.5 GB because the default PyPI torch wheel pulls in 4.1 GB of CUDA and Triton stuff, even tho we run PPO inference on CPU and none of our hosts even have a GPU :/
 
-## 2026-10-23: Ship CPU-only torch in the kernel image #decision
+switched the `Dockerfile` to PyTorch's CPU index and moved `tinyscaler`'s compiler into a builder stage, knocked the runtime image down to 1.35 GB (and shrank the Linux test venv from 4.7 GB to under 1 GB). only catch is `pip-audit` skips `+cpu` torch builds with a warning.
 
-The kernel image was 9.5 GB, and 4.1 GB of it was CUDA: the default PyPI torch wheel pulls the `nvidia-*` libraries and Triton even though the kernel only runs PPO inference on CPU and no host it runs on has a GPU. The Dockerfile now installs torch from PyTorch's CPU index before the project install, which then finds torch already satisfied. The compiler needed for `tinyscaler` moved to a builder stage, and only `site-packages` reaches the runtime image. The image is now 1.35 GB, and `/healthz` still reports `policies_loaded: true`. `uv.lock` now takes torch from the same CPU index on Linux, which shrank the local test venv from 4.7 GB to under 1 GB, while macOS keeps PyPI's torch, which has no CUDA there. The image still installs torch without the lock, because `uv pip install .` has never read it; moving the image to `uv sync --locked` is a separate change. pip-audit cannot look up `+cpu` builds on PyPI, so it skips torch with a warning.
+## 2026-10-22: rebuilt the desktop as a tiling window manager #decision
 
-## 2026-10-22: Rebuild the desktop as a tiling window manager #decision
+rebuilt the floating-window UI as an i3/sway-style tiling desktop: panes share hairline borders with no gaps, numbered workspaces sit in a text bar, and a dmenu-style launcher opens apps or runs shell commands. tried three themes and went with "Temper" for its tempered-steel oxide palette and double engraved focus rule.
 
-The old floating-window dashboard was removed and rebuilt from scratch as an i3 and sway style tiling desktop: panes share hairline borders with no gaps, numbered workspaces live in a text bar, and a dmenu-style launcher opens apps or runs shell commands. Three themes were written inside that family; "Temper" won because it gives data colors a material origin (the oxide colors of tempered steel) and marks focus with a double engraved rule instead of a borrowed dotfiles palette. `DESIGN.md` records the references, the scores and the genericness changes. The window manager is plain TypeScript with no UI framework: the layout is a small tree of containers and panes that saves to local storage and is rebuilt and validated on load, so a framework would only have added a renderer to keep in sync with it.
+kept the WM in plain TypeScript (saving the container tree to local storage and validating on load) instead of dragging in a UI framework we'd have to keep in sync.
 
-## 2026-10-22: Use a binding mode instead of a modifier key #decision
+## 2026-10-22: used a binding mode instead of fighting browser shortcuts #decision
 
-Browsers and operating systems already claim Super, Alt (menus, and Firefox tab switching on Linux), Cmd and most Ctrl letters, and pages cannot override Ctrl+W, Ctrl+T or Ctrl+N. The desktop borrows i3's binding modes instead: `` Ctrl+` `` enters `wm` mode, the bar says so, and single keys act until Escape. No browser or OS uses that chord. Every action also has a pointer path in the bar or the pane title bar, and the Keys pane reads the same binding table as the key handler.
+browsers and OSes already hog Super, Alt, Cmd, and most Ctrl-letter chords (pages can't override Ctrl+W, Ctrl+T, or Ctrl+N, and Alt opens menus or switches Firefox tabs on Linux).
 
-## 2026-10-22: Draw charts on a plain canvas #decision
+went with an i3-style binding mode instead: hitting `` Ctrl+` `` drops you into `wm` mode, the bar lights up to show it, and single keys run actions until Escape. every action still has a mouse path in the bar or title bar, and the Keys pane reads off the same binding table as the handler.
 
-The wage and price plots stream a 500 ms tick into a ring buffer and redraw one polyline per series on a 2D canvas. That is the smallest route that keeps up without a charting library; the whole desktop ships about 23 KB of gzipped JavaScript. The kernel sends no history, so a new viewer's plot starts at the step they joined, and the pane says so instead of padding the line with invented values. A history frame on connect would fill the plot at once, but it is a protocol change and is left for a separate decision.
+## 2026-10-22: drew the live charts on a plain 2D canvas #decision
 
-## 2026-10-22: Glaxnimate and Blender assets, and one renderer gap #incident
+wage and price plots keep 500 ms ticks in a ring buffer and redraw each series as a polyline on a 2D canvas, keeps the whole desktop bundle around 23 KB gzipped without a charting library :) since the kernel doesn't send history on connect, the plot just starts from when you join instead of faking backfill.
 
-The icon sprite, mark, wordmark and OG image were authored in Glaxnimate, and the wallpapers were rendered from one Blender scene of an engine-turned plate in blued and bright finishes. The first OG render lost the mark's hatching: the Glaxnimate CLI renderer drops `clip-path`, so the hatch lines are now cut to the curve as separate segments. Browsers still render the clipped icon sprite correctly. The analytics script now loads only on the split-host build, because the standalone kernel has no `/_vercel/insights/` route and its 404 would show up in every console.
+## 2026-10-22: made Glaxnimate and Blender assets and worked around a renderer quirk #incident
 
-## 2026-10-21: Keep the browser Linux lab local #decision
+built the icon sprite, mark, wordmark, and OG image in Glaxnimate, and rendered wallpapers from one Blender scene of an engine-turned plate.
 
-A separate v86 prototype now boots Linux and runs a guest `econos` command that reads the shared kernel export through a fixed local proxy. Chromium, Firefox, and WebKit each returned three advancing snapshots through keyboard input. The lab transferred about 12 MiB of assets; Chromium runs used 557–610 MiB of browser-process RSS after their queries. The command adds no research ability beyond the desktop yet. Keep it out of the shipped interface until a named experiment justifies the cost and the Linux image's source and redistribution rights are documented.
+first OG render dropped the mark's hatching because Glaxnimate's CLI renderer ignores `clip-path`, so i split the hatch lines into separate curve segments. also scoped the Vercel analytics script to the split-host build since the standalone kernel doesn't serve `/_vercel/insights/` and was throwing 404s.
 
-## 2026-10-21: Drop the delivery figure #decision
+## 2026-10-21: kept the browser Linux lab local for now #decision
 
-The figure joined two unrelated paths, the CI deploy and the manual kernel update, and both are short linear chains. The paragraph and stage table already say everything it did.
+built a v86 prototype that boots Linux in the browser and runs an `econos` guest command pulling the shared kernel export over a local proxy. worked in Chromium, Firefox, and WebKit, tho it pushed ~12 MiB of assets and ate ~600 MiB of RAM in Chromium without adding anything you can't already do in the desktop. leaving it out of the shipped UI until an experiment actually needs it and licensing is sorted out.
 
-## 2026-10-21: Verify the public snapshot export #incident
+## 2026-10-21: verified the public snapshot export end to end #incident
 
-The section 2 kernel is healthy, and the hosted dashboard now downloads a version 1 snapshot over public HTTPS. The first deployment check found that nginx held port 443 on every address, leaving Tailscale unable to listen on its own address. Binding nginx to the host's LAN address restored tailnet HTTPS without changing the existing sites' responses. Public Funnel TLS still failed after a route reset and daemon restart, then recovered by the next day's check. A browser test on a tailnet-connected verifier hit Chromium's local network access check because tailnet DNS resolved the public hostname to a private address; forcing the public relay address confirmed live ticks and the export button without disabling that browser protection.
+got the section 2 kernel healthy and verified the hosted dashboard downloads a version 1 snapshot over public HTTPS.
 
-## 2026-10-20: Keep private tax trials off the shared kernel #decision
+on the first deploy check nginx was grabbing port 443 on every address and blocking Tailscale from binding its own address, so binding nginx to the LAN IP brought tailnet HTTPS back. also hit Chromium's local network access prompt on a tailnet-connected box cause tailnet DNS resolved the public hostname to a private IP, forcing the public relay address let us test live ticks without turning off that guard :/
 
-A local runner now starts two market instances from a saved snapshot's observed values and feeds both the same seeded action stream. It compares the captured tax rate with a chosen rate and records money drift in each arm. The trial does not load the live PPO checkpoints or restore pending shocks, so it is a reproducible model sensitivity check rather than a replay or empirical policy estimate. Python unit and conservation tests cover the new logic; it adds no browser or API boundary. Phase-space and data comparisons remain gated on a named dataset and calibration plan.
+## 2026-10-20: kept private tax trials off the shared kernel #decision
 
-## 2026-10-20: Stop unfunded wages from creating money #incident
+added a local runner that spins up two market instances from a saved snapshot and feeds both the same seeded action stream (one at the captured tax rate, one at a chosen rate) to track money drift. since it doesn't load live PPO checkpoints or restore pending shocks, it's a sensitivity check rather than an exact replay.
 
-The saved-state tax trial exposed a 3,752-unit increase in total money over 50 steps. Producers with empty balances were clamped to zero after paying a full wage bill, while consumers still received those wages. A producer now pays only from its balance and current sales, and consumer wages and tax use the amount actually paid. The same trial conserves money in both arms; single-role training environments keep their synthetic counterparty behavior.
+## 2026-10-20: stopped unfunded wages from creating money out of thin air #incident
 
-## 2026-10-20: Compare saved runs locally #decision
+saved-state tax trial turned up 3,752 extra units of money after 50 steps lol. turned out a broke producer could still pay its full wage bill, get its balance clamped to zero, and hand those phantom wages to consumers.
 
-The first comparison tool reads two version 1 exports from disk and reports market, metric, and agent-balance changes with run identity, initial conditions, model checkpoint matching, and recorded policy actions. It never contacts or mutates the shared kernel. The report calls the differences descriptive because exported runs omit per-step actions and random state; a private experiment runner still needs a defined economic question and controlled action path.
+fixed producers to pay strictly out of their balance and current sales so consumer wages and taxes reflect what actually got paid.
 
-## 2026-10-19: Redraw both README figures #decision
+## 2026-10-20: added a local comparison tool for saved runs #decision
 
-Both figures lose the cream background and uppercase lane labels. The user flow now shows read-only and admin sessions feeding one kernel that pushes to every dashboard, without crossing wires. The delivery figure keeps its point: the dashboard deploys from CI and the kernel is updated by hand.
+built a local script that reads two version 1 exports off disk and diffs market state, metrics, agent balances, run IDs, and checkpoint hashes without touching the shared kernel. differences are descriptive since exports don't log per-step actions or RNG state.
 
-## 2026-10-19: Explain the shared run in a snapshot #decision
+## 2026-10-19: added versioned JSON snapshot downloads #decision
 
-The Apps menu now downloads a versioned JSON snapshot from the shared kernel. It includes the current state, initial conditions, checkpoint digests or sampled-action status, and the admin changes made during the run. A reset starts a new run ID. The file explicitly says exact replay is unavailable because the kernel does not record each action or random generator state. The format is documented before adding a Files app or private experiments.
+wired the Apps menu to download a versioned JSON snapshot from the shared kernel, grabbing current state, initial conditions, checkpoint digests, and admin changes from the run (resets start a new run ID).
 
-## 2026-10-19: Make the shared economy a working desktop #milestone
+## 2026-10-19: turned the shared economy into a draggable desktop #milestone
 
-Market and Agents now open as windows on the work surface. The app launcher opens the other tools, while the taskbar switches between running apps and shows the kernel's real connection state and step. Visitors can move, resize, minimize, and maximize windows; their layout stays in local storage and is clamped after a viewport change. Phones show one app at a time. The shared WebSocket and admin boundary stay in the existing kernel client.
+Market and Agents open as movable, resizable windows on the work surface now, with layouts saved to local storage and clamped when the viewport shrinks (phones fall back to one app at a time).
 
-## 2026-10-19: Put the desktop and Linux lab on separate tracks #decision
+## 2026-10-19: split the desktop and browser Linux lab into separate tracks #decision
 
-The live-first redesign made the economy easier to read but weakened the OS feel. The roadmap now restores working desktop behavior around the shared kernel and tests a browser Linux image separately. A Linux distro remains a decision for after the prototype proves a useful research workflow, acceptable browser performance, and a viable license.
+putting live data first made the economy way easier to read, tho it lost a bit of the OS vibe. split the roadmap into two tracks: bring back proper desktop behavior around the shared kernel, and test a browser Linux image on the side.
 
-## 2026-10-19: Restore the production deploy gate #incident
+## 2026-10-19: fixed the skipped production deploy job in CI #incident
 
-The push passed CI, but the Vercel job was skipped because it depended on commit lint, a job that runs only for pull requests. Deployment now depends on the secret scan and browser checks; those checks include the Python suite. Commit lint still runs for pull requests.
+push went green in CI and Vercel still didn't deploy. turns out the deploy job depended on commit lint, which only runs on PRs, so the whole deploy step got skipped :( switched its dependencies to the secret scan and browser checks instead.
 
-## 2026-10-19: Put the live economy first #decision
+## 2026-10-19: put the live economy front and center on load #decision
 
-The dashboard now opens directly on the wage and price plot beside the agent ledger. Those two instruments dock into the workspace; the shell, policy controls, and guide remain separate windows. Removed the timed boot and first-visit guide because they covered the data and implied a successful connection before the WebSocket had proved it. `DESIGN.md` records the color roles, type, spacing, layout, and states so later UI changes can use the same system.
+changed the dashboard to open straight onto the wage/price plot next to the agent ledger, moving the shell, policy controls, and guide into separate windows. killed the fake timed boot sequence and first-visit guide since they hid the data and pretended we were connected before the WebSocket was even open.
 
-## 2026-10-15: Separated user roles from deployment paths #decision
+## 2026-09-14: filtered non-critical Vercel Analytics 404s in live smoke tests #incident
 
-The README figures now use a swimlane for viewer, admin, and shared-kernel behavior and a topology for the two deployment routes. The user flow shows invalid tokens staying read-only and valid actions reaching every viewer. The delivery figure keeps CI-gated Vercel deployment separate from the manual kernel update. Both figures use the dashboard's warm paper and dark terminal palettes, with cyan for connections, green for valid actions, and red for invalid input. Each light and dark PNG pair comes from one editable HTML source.
+scheduled `Live deployment smoke` job on `main` failed when production Vercel 404'd on `/_vercel/insights/script.js` and tripped the zero-console-error check in `e2e/live.spec.js`. filtered that route just like the local smoke test already did.
 
-## 2026-10-13: Replaced README Mermaid diagrams #decision
+## 2026-09-07: verified the admin broadcast invariant with two local clients #decision
 
-The README now has separate figures for the shared-kernel user flow and the delivery paths, each with a PNG embed and editable HTML source. The delivery drawing follows the current workflow: CI gates the Vercel hook, while the kernel update is manual. Old fixed pytest and Playwright counts were removed because the workflow no longer promises those counts.
+updated the dashboard smoke test to connect two local WebSocket clients and check that the server broadcasts admin events before sending the command ack, tests the shared-kernel contract locally without needing a live server.
 
-## 2026-09-17 — Guarded dashboard WebSocket and browser boundaries #type-safety
+## 2026-07-24: added UBI treasury redistribution and Real GDP / CPI analytics #feature #milestone
 
-Added typed kernel state, acknowledgement, and event guards before accepting WebSocket frames, plus canvas constructor checks and a malformed-frame browser regression scenario. The existing single-writer connection and reconnect behavior remain unchanged; dynamic JSON is rejected or retained as an explicitly guarded boundary.
+added Universal Basic Income redistribution plus live macro metrics for CPI, Real GDP, and Lorenz curve quantiles. admins can type `redistribute` in the Fed shell to split accumulated income tax from `env.treasury` evenly across active consumers without breaking closed-loop money conservation :)
 
-## 2026-09-07 — Kept the admin broadcast invariant in deterministic QA #decision
+## 2026-05-10: missing models/ copy hid behind a silent PPO fallback #incident
 
-The dashboard smoke test now uses two local WebSocket clients and accounts for the server broadcasting an admin event before returning that command's acknowledgement. This keeps the shared-kernel contract explicit without relying on a live deployment, and the test retains the warnings-as-errors and 100% coverage gates.
+even after the trained PPO zip files landed in the repo and i rebuilt the container, `/healthz` kept reporting `policies_loaded: false`. turns out the `Dockerfile` copied `simulation/`, `server/`, and `dashboard/`, completely forgetting `models/`.
 
-## 2026-09-06 — Standardized Playwright tooling on Node 24 #decision
+so `/app/models/` didn't exist inside the container, `kernel.py:_try_load_ppo()` caught `FileNotFoundError`, returned `None`, and silently fell back to random actions while the dashboard kept ticking like nothing was wrong :/ added `COPY models/ models/`.
 
-Pinned the dashboard Playwright tooling to Node 24 in CI and npm 10.9.9 in the existing package manifest. The Python 3.14 application runtime and Docker configuration remain unchanged.
+## 2026-05-10: trained PPO policies against frozen counterparties #decision
 
-## 2026-08-14: Accessible plain-English documentation update #decision
+checked in trained consumer and producer checkpoints (10K and 5K timesteps) so the live kernel runs real inference.
 
-Rewrote the README introduction and tagline to describe the multi-agent economic simulator as a flight simulator for testing economic policies. The introduction explains the agents and market in plain language; the PPO/MARL and PettingZoo details remain in the documentation.
+catch is `train.py` trains each role alone via `MarketGymEnv(agent_filter=...)`, meaning the consumer learns against frozen wages and prices and the producer learns against zero demand. they haven't trained against each other yet, so calling this "MARL" comes with an asterisk until joint training is wired up.
 
-## 2026-07-24 — UBI Treasury Redistribution and Real GDP / CPI Macro Analytics #feature #milestone
+## 2026-05-10: tried three tunnels in one day before settling on Tailscale Funnel #pivot
 
-Added Universal Basic Income (UBI) redistribution and live macro indicators for CPI, Real GDP, and Lorenz curve quantiles. Admins can run `redistribute` in the Fed shell to divide accumulated income tax revenue from `env.treasury` evenly among active consumers. The transfer preserves closed-loop money conservation. The metrics update every 500ms kernel tick and stream over WebSockets to connected clients.
+needed a free, browser-trusted HTTPS endpoint on Oracle Always Free for the backend. Caddy + Let's Encrypt choked because DuckDNS nameservers kept returning SERVFAIL to Let's Encrypt's secondary validators, eventually tripping the staging fallback.
 
-## 2026-05-10 — Silent fallback hid missing models in Docker container #incident
+Cloudflare Tunnel worked over outbound connections, except it needs a domain already on Cloudflare DNS so there's no free static URL. ended up using Tailscale Funnel for a permanent `https://<host>.<tailnet>.ts.net` URL with managed certs and zero inbound ports, keeping the kernel bound to `127.0.0.1:8000`.
 
-The trained PPO zips landed in the repo and the VM had them on disk after `git pull`, but `/healthz`still reported`policies_loaded: false`even after a rebuild. The Dockerfile only`COPY`'d `simulation/`, `server/`, and `dashboard/`— never`models/`. So inside the container `/app/models/`didn't exist,`kernel.py:_try_load_ppo()`hit`FileNotFoundError`on both paths, returned`None`twice, and the kernel fell back to random actions. The graceful fallback is exactly what hid the bug: nothing crashed, the dashboard kept ticking, and the only tell was a boolean buried in a health endpoint. Fix was a one-line`COPY models/ models/`. Lesson: a fallback that's too quiet turns a hard failure into a silent regression — the health flag is the only reason this got caught at all.
+## 2026-05-10: made single-writer-per-WebSocket the core concurrency rule #decision
 
-## 2026-05-10 — PPO policies trained against a frozen counterparty #decision
+kernel runs one `MarketEnv` per process on a 500 ms asyncio tick loop and fans updates out to per-subscriber broadcast queues. each `/ws` connection has one writer: receive loop pushes acks onto the same queue as kernel ticks, and only the send loop writes to the socket, avoids interleaved frames without locks.
 
-Shipped the trained consumer + producer checkpoints (10K and 5K timesteps) so the live kernel runs real inference. But `train.py`trains each role in a counterparty-less world via`MarketGymEnv(agent_filter=...)`: the consumer policy learns against frozen wage/price, the producer policy learns against zero consumer demand. Neither has ever seen the other move. Kept it anyway — the policies behave plausibly in the live mixed environment and the demo reads as "alive," which is what the portfolio piece needs. Logged the honest limitation in `CONTRIBUTING.md` rather than papering over it; joint or role-conditioned shared-policy training is the real fix and it's on the open-contribution list. Calling it "MARL" is a slight stretch given the training regime, and that's worth remembering before pitching it as such.
+reconnects use exponential backoff and drop admin privileges so you have to re-auth after a disconnect.
 
-## 2026-05-10 — Three tunnels in one day: Caddy → Cloudflare → Tailscale #pivot
+## 2026-05-10: made unset ADMIN_TOKEN fail closed #decision
 
-The backend needed a free, browser-trusted HTTPS URL on Oracle Always Free, and it took three swaps to get there. Started with Caddy + Let's Encrypt, but DuckDNS's nameservers intermittently returned SERVFAIL to LE's secondary validators — ACME validation failed on both HTTP-01 and TLS-ALPN-01 even though DNS resolved fine for actual users, and Caddy auto-fell-back to the staging CA after tripping prod's 5-failures-per-hour rate limit. Switched to Cloudflare Tunnel (outbound-only, CF terminates TLS, no inbound ports) — clean, but it requires a domain already on Cloudflare DNS, so no path to a *free* static URL. Landed on Tailscale Funnel: a permanent `https://<host>.<tailnet>.ts.net`with an auto-managed cert, zero inbound ports, kernel bound to`127.0.0.1:8000` only. The takeaway: the bottleneck was never the proxy, it was the free-DNS-to-cert-authority handshake. Tailscale wins by sidestepping public DNS validation entirely.
+split the dispatcher into public verbs (`help`, `who`, `gini`, `inspect`, `top`, `sudo`) and admin verbs (`pause`, `resume`, `tax`, `shock`, `reset`), gated behind `sudo <token>` using `ADMIN_TOKEN`. if `ADMIN_TOKEN` isn't set, admin access is flatly denied so an empty env var can never open up the kernel. shell echoes mask the token and analytics only log the verb.
 
-## 2026-05-10 — Single-writer-per-WebSocket as the core concurrency contract #decision
+## 2026-05-10: wired up the shared-kernel broadcast loop #milestone
 
-The kernel runs one `MarketEnv`per process with an asyncio tick loop at 500ms fanning out to a per-subscriber broadcast queue. The non-obvious call: each`/ws`connection has exactly one writer. The receive loop never sends — it pushes acks onto the *same*queue the kernel pumps ticks and events into, and the send loop is the only coroutine that touches the socket. This avoids interleaved-write corruption without locks. Reconnect uses exponential backoff and deliberately*drops* admin elevation on reconnect — re-auth is required after any drop, so a flaky connection can't silently retain Fed-mode privileges. Anyone changing one side of this contract in isolation will break it; that warning is now the first thing in`CONTRIBUTING.md`.
+hooked the dashboard up to the live kernel so an admin running `tax 25` in the shell changes the running economy and shows up on every other viewer's Macro Monitor in one tick. that loop is what makes EconOS a shared economy instead of N separate sims :)
 
-## 2026-05-10 — ADMIN_TOKEN unset means admin is denied, not open #decision
+## 2026-05-10: replaced Vercel Bounce Rate with custom SPA events #decision
 
-The command dispatcher splits public verbs (`help`, `who`, `gini`, `inspect`, `top`, `sudo`) from admin verbs (`pause`, `resume`, `tax`, `shock`, `reset`), gated behind `sudo <token>`. The token comes from the `ADMIN_TOKEN` env var, and the chosen behavior when it's unset is to deny admin *universally* — no insecure default, no "blank token works." A public live deploy with an accidentally-empty env var fails closed, not open. Shell echoes also mask the token so it never appears in scrollback, and the analytics events log only the command verb, never the args, so tokens can't leak into the Vercel dashboard either.
+added Vercel Analytics via the static `window.va` stub and `/_vercel/insights/script.js` path. Bounce Rate is useless for a SPA since every visit logs one pageview and counts as a bounce, so i added custom engagement events instead (all guarded on `typeof window.va === 'function'` so ad blockers don't crash the page).
 
-## 2026-05-10 — The dotted feedback edge is the whole point #milestone
+## 2026-05-10: fixed bare pytest failing on missing sys.path #incident
 
-Wired the dashboard to the live kernel and got the "shared mainframe" invariant working end to end: one admin's `tax 25` in the shell mutates the running kernel and shows up on *every other viewer's* Macro Monitor within one tick. As the README puts it, "without it EconOS would be N independent simulations." That single broadcast path — admin action → kernel mutation → fan-out to all subscribers — is what separates this from N people each watching their own private sim. Everything else (the glassmorphic WM, the Process Explorer, the tour) is dressing on top of that one piece of magic.
+running `pytest simulation/tests/` from repo root died with `ModuleNotFoundError` on `from server.kernel import KernelService`, even tho `python -m pytest` worked fine (cause `-m` adds CWD to `sys.path`). added `pythonpath = .` and `testpaths = simulation/tests` to `pytest.ini` so both work the same.
 
-## 2026-05-10 — Vercel "Bounce Rate" is meaningless for a SPA #decision
+## 2026-04-08: built the economy around closed-loop money conservation #decision
 
-Added Vercel Analytics via the static-site script path (vanilla JS, no npm package — just the `window.va`queue stub plus the deferred`/_vercel/insights/script.js`that Vercel's edge auto-serves). The realization that shaped the work: Bounce Rate is structurally meaningless here because a single-page app records exactly one pageview per session, so every session is a "bounce." Replaced that dead metric with seven custom engagement events —`tour_started`, `tour_skipped`(with the drop-off step),`shell_command_run`(verb only),`sudo_succeeded`, `admin_shock_fired`, etc. All gated on `typeof window.va === 'function'` so a blocked analytics script never crashes the app. The script 404s under local uvicorn, which is expected — the smoke spec filters that one URL out of its console-error assertion rather than loosening the whole check.
+built the economic kernel as a PettingZoo `ParallelEnv` with one strict rule: `step()` cannot create or destroy money. consumers earn wages and spend on consumption, producers take in revenue and pay wages, so every dollar has a counterparty.
 
-## 2026-05-10 — Bare `pytest` failed; CWD isn't on sys.path #incident
-
-Running `pytest simulation/tests/`from the repo root blew up with`ModuleNotFoundError`on`from server.kernel import KernelService`, while `python -m pytest`worked fine. The difference: the`-m`form adds the current directory to`sys.path`via the module loader, but bare`pytest`does not. Added`pythonpath = .`plus`testpaths = simulation/tests`to`pytest.ini`so both invocations resolve the same way. Small thing, but it's the kind of footgun that makes a contributor's first`pytest` run fail for a reason that has nothing to do with their change.
-
-## 2026-04-08 — Closed-loop economy with a money-conservation test #decision
-
-The economic kernel was built as a PettingZoo `ParallelEnv`with a hard design constraint: no money is created or destroyed inside`step()`. Consumers earn wage income, spend on consumption, producers collect revenue and pay the wage bill — every flow has a matching counterparty, so total money across all agents stays constant. `test_money_conservation`pins this down explicitly, since it's the invariant that makes the Gini and Lorenz analytics trustworthy. When the tax feature came later, the skim went into an explicit`env.treasury` rather than vanishing — taxes move money, they don't delete it, so conservation still holds with the treasury counted in.
-
-## 2026-09-14 — Filter non-critical Vercel Analytics 404s in live smoke suite #incident
-
-The scheduled live smoke workflow (`Live deployment smoke` on main) failed because production Vercel returned 404 for `/_vercel/insights/script.js`, tripping Playwright's strict zero-console-error assertion in `e2e/live.spec.js`. While the original local smoke spec had filtered this non-critical route, `e2e/live.spec.js` lacked the filter. The dashboard already gates analytics calls safely behind `typeof window.va === 'function'`, so an unprovisioned or blocked analytics script does not impair functionality. Aligned `e2e/live.spec.js` by ignoring console errors originating from `/_vercel/insights/script.js`.
-
-## 2026-10-23: Check all Python paths for Any annotations #decision
-
-Ruff ANN401 now covers lab, scripts, server, and simulation Python. The pytest job already treats warnings as errors.
-## 2026-11-12 — Vectorized private tax sweeps
-
-The original sweep reran the baseline for every tax rate. Profiling a seeded
-21-rate, 100-step trial showed that most time was spent stepping those separate
-environments. The sweep now advances tax scenarios as NumPy arrays while keeping
-the scalar trial as the reference. Its arithmetic order matters when balances
-approach zero: changing the order caused a visible Gini discrepancy at a 100%
-tax rate. Tests compare the two paths across seeds, rates, and unequal producer
-balances. NumPy chooses available SIMD implementations; no specific instruction
-set is required.
+`test_money_conservation` guards that invariant so Gini and Lorenz numbers actually mean something. when taxes came along later, revenue went into an explicit `env.treasury` instead of vanishing.
