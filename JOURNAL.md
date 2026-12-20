@@ -110,11 +110,11 @@ Pinned the dashboard Playwright tooling to Node 24 in CI and npm 10.9.9 in the e
 
 ## 2026-08-14: Accessible plain-English documentation update #decision
 
-Refactored the README introductory pitch and tagline to introduce the multi-agent economic simulator as a flight-simulator sandbox for testing economic policies. Framed the AI agents and market behavior in clear, non-specialist terms while maintaining the rigorous PPO/MARL and PettingZoo documentation.
+Rewrote the README introduction and tagline to describe the multi-agent economic simulator as a flight simulator for testing economic policies. The introduction explains the agents and market in plain language; the PPO/MARL and PettingZoo details remain in the documentation.
 
 ## 2026-07-24 — UBI Treasury Redistribution and Real GDP / CPI Macro Analytics #feature #milestone
 
-Added Universal Basic Income (UBI) treasury redistribution alongside real-time macro indicators (CPI, Real GDP, and Lorenz curve quantiles). Admin users can now issue the `redistribute`command via the Fed shell, which evenly disburses accumulated income tax revenue from`env.treasury` back to active consumer agents while maintaining closed-loop money conservation. All macro metrics calculate live on each 500ms kernel tick and stream over WebSockets to all connected clients.
+Added Universal Basic Income (UBI) redistribution and live macro indicators for CPI, Real GDP, and Lorenz curve quantiles. Admins can run `redistribute` in the Fed shell to divide accumulated income tax revenue from `env.treasury` evenly among active consumers. The transfer preserves closed-loop money conservation. The metrics update every 500ms kernel tick and stream over WebSockets to connected clients.
 
 ## 2026-05-10 — Silent fallback hid missing models in Docker container #incident
 
