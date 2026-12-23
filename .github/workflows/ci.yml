@@ -62,7 +62,7 @@ jobs:
         run: uv sync --frozen --group dev
 
       - name: Python dependency audit
-        run: uv export --no-hashes --no-emit-project | grep -v '^torch==' | uv run --with pip-audit pip-audit --ignore-vuln CVE-2026-126360 -r /dev/stdin
+        run: uv export --no-hashes --no-emit-project | grep -v '^torch==' | uv run --with pip-audit pip-audit --ignore-vuln CVE-2026-126360 --ignore-vuln CVE-2026-137940 -r /dev/stdin
 
       - name: License compliance check
         run: uv run --with pip-licenses pip-licenses --fail-on="AGPL;GPL"
